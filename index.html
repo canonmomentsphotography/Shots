@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shoot Checklist & Settings</title>
+  <script src="https://tailwindcss.com"></script>
+</head>
+<body class="bg-neutral-950 text-neutral-100 min-h-screen p-4 md:p-8 font-sans">
+  <div class="max-w-6xl mx-auto">
+    <header class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-neutral-800 pb-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">Shoot Checklist</h1>
+        <p class="text-sm text-neutral-400">Client deliverables & portfolio hero shots</p>
+      </div>
+      <button onclick="clearSaved()" class="text-xs text-neutral-400 hover:text-white border border-neutral-800 px-3 py-1.5 rounded">
+        Clear Current Shoot
+      </button>
+    </header>
+
+    <!-- Input Form -->
+    <form id="shootForm" class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-neutral-900 p-4 rounded-xl border border-neutral-800 mb-8">
+      <div>
+        <label class="block text-xs uppercase tracking-wider text-neutral-400 mb-1">Event Type</label>
+        <input type="text" id="eventType" required placeholder="e.g. Golden Hour Portraits"
+          class="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+      </div>
+      <div>
+        <label class="block text-xs uppercase tracking-wider text-neutral-400 mb-1">Duration</label>
+        <input type="text" id="duration" required placeholder="e.g. 2 hours"
+          class="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+      </div>
+      <div>
+        <label class="block text-xs uppercase tracking-wider text-neutral-400 mb-1">Deliverables</label>
+        <input type="text" id="deliverables" required placeholder="e.g. 30 edited photos"
+          class="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+      </div>
+      <div class="flex items-end">
+        <button type="submit" id="submitBtn"
+          class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2 px-4 rounded-lg text-sm transition">
+          Generate List
+        </button>
+      </div>
+    </form>
+
+    <!-- Checklist Columns -->
+    <div id="resultsGrid" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Client Column (2/3 width on desktop) -->
+      <div class="lg:col-span-2 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold text-white">Client Shot List</h2>
+          <span id="clientProgress" class="text-xs font-mono text-emerald-400">0/0 Done</span>
+        </div>
+        <div id="clientList" class="space-y-3"></div>
+      </div>
+
+      <!-- Portfolio Column (1/3 width on desktop) -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold text-amber-400">Portfolio Shots</h2>
+          <span class="text-xs uppercase tracking-wider bg-amber-500/10 text-amber-300 px-2 py-0.5 rounded">Bonus</span>
+        </div>
+        <p id="portfolioNote" class="text-xs text-neutral-400 italic"></p>
+        <div id="portfolioList" class="space-y-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "active_shoot_checklist_v1";
+    let appState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || null;
+
+    const form = document.getElementById("shootForm");
+    const submitBtn = document.getElementById("submitBtn");
+
+    if (appState) renderChecklist();
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Building Shot List...";
+
+      const payload = {
+        eventType: document.getElementById("eventType").value,
+        duration: document.getElementById("duration").value,
+        deliverables: document.getElementById("deliverables").value,
+      };
+
+      try {
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        appState = {
+          meta: payload,
+          clientShots: data.clientShots.map((s) => ({ ...s, checked: false })),
+          portfolioSuitable: data.portfolioSuitable,
+          portfolioReason: data.portfolioReason,
+          portfolioShots: (data.portfolioShots || []).map((s) => ({ ...s, checked: false })),
+        };
+        saveState();
+        renderChecklist();
+      } catch (err) {
+        alert("Error generating shot list. Check console or API key.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Generate List";
+      }
+    });
+
+    function toggleCheck(type, index) {
+      appState[type][index].checked = !appState[type][index].checked;
+      saveState();
+      renderChecklist();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    }
+
+    function clearSaved() {
+      localStorage.removeItem(STORAGE_KEY);
+      appState = null;
+      document.getElementById("resultsGrid").classList.add("hidden");
+      form.reset();
+    }
+
+    function renderCard(item, type, index, accentColor) {
+      const checkedStyle = item.checked ? "opacity-50 border-neutral-800" : `border-neutral-800 hover:border-${accentColor}-500/50`;
+      const textStrike = item.checked ? "line-through text-neutral-500" : "text-neutral-100";
+
+      return `
+        <label class="flex items-start gap-3 p-4 bg-neutral-900 rounded-xl border ${checkedStyle} cursor-pointer transition select-none">
+          <input type="checkbox" ${item.checked ? "checked" : ""} onchange="toggleCheck('${type}', ${index})"
+            class="mt-1 h-4 w-4 rounded accent-emerald-500 cursor-pointer" />
+          <div class="flex-1 space-y-1.5">
+            <div class="font-medium text-sm ${textStrike}">${item.shotName}</div>
+            <p class="text-xs text-neutral-400 leading-relaxed">${item.description}</p>
+            <div class="inline-block text-[11px] font-mono bg-neutral-950 text-${accentColor}-300 border border-neutral-800 px-2 py-1 rounded">
+              ${item.settings}
+            </div>
+          </div>
+        </label>
+      `;
+    }
+
+    function renderChecklist() {
+      document.getElementById("resultsGrid").classList.remove("hidden");
+      document.getElementById("eventType").value = appState.meta.eventType;
+      document.getElementById("duration").value = appState.meta.duration;
+      document.getElementById("deliverables").value = appState.meta.deliverables;
+
+      const doneCount = appState.clientShots.filter((s) => s.checked).length;
+      document.getElementById("clientProgress").textContent = `${doneCount}/${appState.clientShots.length} Done`;
+
+      document.getElementById("clientList").innerHTML = appState.clientShots
+        .map((shot, idx) => renderCard(shot, "clientShots", idx, "emerald"))
+        .join("");
+
+      document.getElementById("portfolioNote").textContent = appState.portfolioReason;
+      const portfolioContainer = document.getElementById("portfolioList");
+
+      if (appState.portfolioSuitable && appState.portfolioShots.length > 0) {
+        portfolioContainer.innerHTML = appState.portfolioShots
+          .map((shot, idx) => renderCard(shot, "portfolioShots", idx, "amber"))
+          .join("");
+      } else {
+        portfolioContainer.innerHTML = `
+          <div class="p-4 rounded-xl border border-dashed border-neutral-800 text-xs text-neutral-500">
+            No portfolio shots added for this event type—focus 100% on client deliverables.
+          </div>
+        `;
+      }
+    }
+  </script>
+</body>
+</html>
