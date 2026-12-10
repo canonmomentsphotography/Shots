@@ -15,11 +15,18 @@
     <header class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-neutral-800 pb-4">
       <div>
         <h1 class="text-2xl font-bold tracking-tight">Shoot Checklist</h1>
-        <p class="text-sm text-neutral-400">Client deliverables & portfolio hero shots</p>
+        <p class="text-sm text-neutral-400">
+          Active Kit: <span id="activeGearSummary" class="text-emerald-400 font-medium">Loading...</span>
+        </p>
       </div>
-      <button onclick="clearSaved()" class="text-xs text-neutral-400 hover:text-white border border-neutral-800 px-3 py-1.5 rounded">
-        Clear Current Shoot
-      </button>
+      <div class="flex items-center gap-2">
+        <button onclick="openGearAdmin()" class="text-xs bg-neutral-900 hover:bg-neutral-800 text-emerald-400 border border-emerald-500/30 px-3 py-1.5 rounded font-medium transition">
+          Gear Admin
+        </button>
+        <button onclick="clearSaved()" class="text-xs text-neutral-400 hover:text-white border border-neutral-800 px-3 py-1.5 rounded transition">
+          Clear Current Shoot
+        </button>
+      </div>
     </header>
 
     <!-- Input Form -->
@@ -49,7 +56,6 @@
 
     <!-- Checklist Columns -->
     <div id="resultsGrid" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <!-- Client Column (2/3 width on desktop) -->
       <div class="lg:col-span-2 space-y-4">
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-semibold text-white">Client Shot List</h2>
@@ -58,7 +64,6 @@
         <div id="clientList" class="space-y-3"></div>
       </div>
 
-      <!-- Portfolio Column (1/3 width on desktop) -->
       <div class="space-y-4">
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-semibold text-amber-400">Portfolio Shots</h2>
@@ -70,126 +75,137 @@
     </div>
   </div>
 
+  <!-- Gear Admin Modal -->
+  <div id="gearModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-neutral-900 border border-neutral-800 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-5 border-b border-neutral-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">Gear Locker Admin</h2>
+          <p class="text-xs text-neutral-400">Check the items packed for your current shoot. Unchecked items stay saved for later.</p>
+        </div>
+        <button onclick="closeGearAdmin()" class="text-neutral-400 hover:text-white text-sm px-2 py-1">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+        <!-- Add New Gear Form -->
+        <form id="addGearForm" class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-neutral-950 p-3 rounded-xl border border-neutral-800">
+          <select id="newGearCategory" class="bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-2 text-xs text-neutral-200 focus:outline-none focus:border-emerald-500">
+            <option value="Camera Body">Camera Body</option>
+            <option value="Lens" selected>Lens</option>
+            <option value="Lighting">Lighting / Flash</option>
+            <option value="Modifier / Grip">Modifier / Tripod</option>
+          </select>
+          <input type="text" id="newGearName" required placeholder="e.g. 85mm f/1.4 GM or Godox AD200"
+            class="sm:col-span-2 bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-xs text-neutral-100 focus:outline-none focus:border-emerald-500" />
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2 px-3 rounded-lg text-xs transition">
+            + Add Item
+          </button>
+        </form>
+
+        <!-- Saved Gear Inventory -->
+        <div id="gearListContainer" class="space-y-2"></div>
+      </div>
+
+      <div class="p-4 border-t border-neutral-800 bg-neutral-950 flex items-center justify-between">
+        <button type="button" onclick="resetDefaultGear()" class="text-xs text-neutral-500 hover:text-neutral-300">
+          Reset Sample Gear
+        </button>
+        <button type="button" onclick="closeGearAdmin()" class="bg-white text-neutral-950 hover:bg-neutral-200 font-semibold px-4 py-2 rounded-lg text-xs transition">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = "active_shoot_checklist_v1";
+    const GEAR_STORAGE_KEY = "photographer_gear_locker_v1";
+
+    const SAMPLE_GEAR = [
+      { id: 1, category: "Camera Body", name: "Full-Frame Mirrorless Body", active: true },
+      { id: 2, category: "Lens", name: "24-70mm f/2.8 Zoom", active: true },
+      { id: 3, category: "Lens", name: "70-200mm f/2.8 Telephoto", active: true },
+      { id: 4, category: "Lens", name: "50mm f/1.8 Prime", active: true },
+      { id: 5, category: "Lighting", name: "On-Camera Speedlite + Diffuser", active: true },
+      { id: 6, category: "Modifier / Grip", name: "Natural Light / Reflector", active: true }
+    ];
+
     let appState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || null;
+    let gearLocker = JSON.parse(localStorage.getItem(GEAR_STORAGE_KEY)) || SAMPLE_GEAR;
 
     const form = document.getElementById("shootForm");
     const submitBtn = document.getElementById("submitBtn");
 
+    updateGearSummary();
     if (appState) renderChecklist();
 
-    form.addEventListener("submit", async (e) => {
+    // Gear Admin Functions
+    function openGearAdmin() {
+      renderGearLocker();
+      document.getElementById("gearModal").classList.remove("hidden");
+    }
+
+    function closeGearAdmin() {
+      document.getElementById("gearModal").classList.add("hidden");
+      updateGearSummary();
+    }
+
+    function saveGearLocker() {
+      localStorage.setItem(GEAR_STORAGE_KEY, JSON.stringify(gearLocker));
+      updateGearSummary();
+    }
+
+    function updateGearSummary() {
+      const activeCount = gearLocker.filter((g) => g.active).length;
+      document.getElementById("activeGearSummary").textContent = `${activeCount} item${activeCount === 1 ? "" : "s"} packed`;
+    }
+
+    function toggleGearActive(id) {
+      gearLocker = gearLocker.map((item) => item.id === id ? { ...item, active: !item.active } : item);
+      saveGearLocker();
+      renderGearLocker();
+    }
+
+    function deleteGearItem(id) {
+      gearLocker = gearLocker.filter((item) => item.id !== id);
+      saveGearLocker();
+      renderGearLocker();
+    }
+
+    function resetDefaultGear() {
+      gearLocker = [...SAMPLE_GEAR];
+      saveGearLocker();
+      renderGearLocker();
+    }
+
+    document.getElementById("addGearForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Building Shot List...";
+      const category = document.getElementById("newGearCategory").value;
+      const nameInput = document.getElementById("newGearName");
+      if (!nameInput.value.trim()) return;
 
-      const payload = {
-        eventType: document.getElementById("eventType").value,
-        duration: document.getElementById("duration").value,
-        deliverables: document.getElementById("deliverables").value,
-      };
-
-      try {
-        const res = await fetch("/api/generate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-
-        const rawText = await res.text();
-        let data;
-        try {
-          data = JSON.parse(rawText);
-        } catch {
-          throw new Error("Server returned non-JSON (" + res.status + "): " + rawText.slice(0, 120));
-        }
-
-        if (!res.ok || data.error) {
-          throw new Error(data.error || "Request failed with status " + res.status);
-        }
-
-        appState = {
-          meta: payload,
-          clientShots: data.clientShots.map((s) => ({ ...s, checked: false })),
-          portfolioSuitable: data.portfolioSuitable,
-          portfolioReason: data.portfolioReason,
-          portfolioShots: (data.portfolioShots || []).map((s) => ({ ...s, checked: false })),
-        };
-        saveState();
-        renderChecklist();
-      } catch (err) {
-        alert("Error: " + err.message);
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Generate List";
-      }
+      gearLocker.push({
+        id: Date.now(),
+        category,
+        name: nameInput.value.trim(),
+        active: true
+      });
+      nameInput.value = "";
+      saveGearLocker();
+      renderGearLocker();
     });
 
-    function toggleCheck(type, index) {
-      appState[type][index].checked = !appState[type][index].checked;
-      saveState();
-      renderChecklist();
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-    }
-
-    function clearSaved() {
-      localStorage.removeItem(STORAGE_KEY);
-      appState = null;
-      document.getElementById("resultsGrid").classList.add("hidden");
-      form.reset();
-    }
-
-    function renderCard(item, type, index, accentColor) {
-      const checkedStyle = item.checked ? "opacity-50 border-neutral-800" : `border-neutral-800 hover:border-${accentColor}-500/50`;
-      const textStrike = item.checked ? "line-through text-neutral-500" : "text-neutral-100";
-
-      return `
-        <label class="flex items-start gap-3 p-4 bg-neutral-900 rounded-xl border ${checkedStyle} cursor-pointer transition select-none">
-          <input type="checkbox" ${item.checked ? "checked" : ""} onchange="toggleCheck('${type}', ${index})"
-            class="mt-1 h-4 w-4 rounded accent-emerald-500 cursor-pointer" />
-          <div class="flex-1 space-y-1.5">
-            <div class="font-medium text-sm ${textStrike}">${item.shotName}</div>
-            <p class="text-xs text-neutral-400 leading-relaxed">${item.description}</p>
-            <div class="inline-block text-[11px] font-mono bg-neutral-950 text-${accentColor}-300 border border-neutral-800 px-2 py-1 rounded">
-              ${item.settings}
-            </div>
-          </div>
-        </label>
-      `;
-    }
-
-    function renderChecklist() {
-      document.getElementById("resultsGrid").classList.remove("hidden");
-      document.getElementById("eventType").value = appState.meta.eventType;
-      document.getElementById("duration").value = appState.meta.duration;
-      document.getElementById("deliverables").value = appState.meta.deliverables;
-
-      const doneCount = appState.clientShots.filter((s) => s.checked).length;
-      document.getElementById("clientProgress").textContent = `${doneCount}/${appState.clientShots.length} Done`;
-
-      document.getElementById("clientList").innerHTML = appState.clientShots
-        .map((shot, idx) => renderCard(shot, "clientShots", idx, "emerald"))
-        .join("");
-
-      document.getElementById("portfolioNote").textContent = appState.portfolioReason;
-      const portfolioContainer = document.getElementById("portfolioList");
-
-      if (appState.portfolioSuitable && appState.portfolioShots.length > 0) {
-        portfolioContainer.innerHTML = appState.portfolioShots
-          .map((shot, idx) => renderCard(shot, "portfolioShots", idx, "amber"))
-          .join("");
-      } else {
-        portfolioContainer.innerHTML = `
-          <div class="p-4 rounded-xl border border-dashed border-neutral-800 text-xs text-neutral-500">
-            No portfolio shots added for this event type—focus 100% on client deliverables.
-          </div>
-        `;
+    function renderGearLocker() {
+      const container = document.getElementById("gearListContainer");
+      if (gearLocker.length === 0) {
+        container.innerHTML = `<p class="text-xs text-neutral-500 text-center py-6">No gear added yet. Add your camera bodies, lenses, and lights above.</p>`;
+        return;
       }
-    }
-  </script>
-</body>
-</html>
+
+      container.innerHTML = gearLocker.map((item) => `
+        <div class="flex items-center justify-between p-3 rounded-xl border ${item.active ? "bg-neutral-950 border-neutral-800" : "bg-neutral-950/40 border-neutral-900 opacity-60"}">
+          <label class="flex items-center gap-3 cursor-pointer flex-1">
+            <input type="checkbox" ${item.active ? "checked" : ""} onchange="toggleGearActive(${item.id})"
+              class="h-4 w-4 rounded accent-emerald-500 cursor-pointer" />
+            <div>
+              <span class="text-[10px] uppercase tracking-wider font-mono text-emerald-400 block">${item.category}</span>
