@@ -1,13 +1,12 @@
-// EDIT THIS SECTION WITH YOUR EXACT GEAR
-const MY_GEAR = `
-- Camera Body: [Canon EOS Rebel T3i, Canon EOS R8, Canon Rebel T7]
-- Lenses: [rf 24-105mm f/4L IS USM, ef-s 55-250mm f/4-5.6 IS STM, 18-55mm f/3.5-5.6 III]
+const DEFAULT_GEAR = `
+- Camera Body: [Canon EOS Rebel T3i, Canon Rebel T7]
+- Lenses: [ef-s 55-250mm f/4-5.6 IS STM, 18-55mm f/3.5-5.6 III]
 - Lighting/Modifiers: [Speedlite flash , natural light]
 `;
 
 export async function onRequestPost(context) {
   try {
-    const { eventType, duration, deliverables } = await context.request.json();
+    const { eventType, duration, deliverables, gear } = await context.request.json();
     const apiKey = context.env.GEMINI_API_KEY;
 
     if (!apiKey) {
@@ -17,11 +16,13 @@ export async function onRequestPost(context) {
       });
     }
 
+    const activeGear = gear && gear.trim() ? gear.trim() : DEFAULT_GEAR;
+
     const prompt = `
       You are an experienced lead photographer planning a shoot.
       
-      MY AVAILABLE CAMERA GEAR:
-      ${MY_GEAR}
+      MY AVAILABLE CAMERA GEAR FOR THIS SHOOT:
+      ${activeGear}
 
       SHOOT DETAILS:
       - Event Type: ${eventType}
@@ -30,7 +31,7 @@ export async function onRequestPost(context) {
 
       INSTRUCTIONS:
       1. Generate a practical, chronological client shot list with enough variety to comfortably hit ${deliverables} final edited photos within ${duration}.
-      2. STRICT GEAR RULE: Only recommend focal lengths, apertures, and lighting setups possible with MY AVAILABLE CAMERA GEAR listed above. Specify which lens to use for each shot alongside exact aperture, shutter speed, and ISO/lighting notes.
+      2. STRICT GEAR RULE: Only recommend focal lengths, apertures, and lighting setups possible with MY AVAILABLE CAMERA GEAR listed above. Specify which exact lens/body/light to use for each shot alongside exact aperture, shutter speed, and ISO/lighting notes.
       3. Evaluate if "${eventType}" works well for building a creative photography portfolio. If yes, set portfolioSuitable to true and provide 3 standout, artistic "hero" shots using my available gear with creative or dramatic settings. If no, set portfolioSuitable to false and leave portfolioShots empty.
     `;
 
@@ -76,7 +77,7 @@ export async function onRequestPost(context) {
     };
 
     const host = ["generativelanguage", "googleapis", "com"].join(".");
-    const endpoint = `https://${host}/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`;
+    const endpoint = `https://${host}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
 
     const geminiRes = await fetch(endpoint, {
       method: "POST",
