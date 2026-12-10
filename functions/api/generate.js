@@ -1,10 +1,17 @@
+// EDIT THIS SECTION WITH YOUR EXACT GEAR
+const MY_GEAR = `
+- Camera Body: [Canon EOS Rebel T3i, Canon EOS R8, Canon Rebel T7]
+- Lenses: [rf 24-105mm f/4L IS USM, ef-s 55-250mm f/4-5.6 IS STM, 18-55mm f/3.5-5.6 III]
+- Lighting/Modifiers: [Speedlite flash , natural light]
+`;
+
 export async function onRequestPost(context) {
   try {
     const { eventType, duration, deliverables } = await context.request.json();
     const apiKey = context.env.GEMINI_API_KEY;
 
     if (!apiKey) {
-      return new Response(JSON.stringify({ error: "Missing GEMINI_API_KEY" }), {
+      return new Response(JSON.stringify({ error: "Missing GEMINI_API_KEY in Cloudflare environment variables." }), {
         status: 500,
         headers: { "Content-Type": "application/json" }
       });
@@ -12,12 +19,19 @@ export async function onRequestPost(context) {
 
     const prompt = `
       You are an experienced lead photographer planning a shoot.
-      Event Type: ${eventType}
-      Duration: ${duration}
-      Target Deliverables: ${deliverables}
+      
+      MY AVAILABLE CAMERA GEAR:
+      ${MY_GEAR}
 
-      1. Generate a practical, chronological client shot list with enough variety to comfortably hit ${deliverables} final edited photos within ${duration}. Include realistic camera settings (focal length, aperture, shutter speed, ISO/lighting).
-      2. Evaluate if "${eventType}" works well for building a creative photography portfolio. If yes, set portfolioSuitable to true and provide 3 standout, artistic "hero" shots with experimental or dramatic settings. If no, set portfolioSuitable to false and leave portfolioShots empty.
+      SHOOT DETAILS:
+      - Event Type: ${eventType}
+      - Duration: ${duration}
+      - Target Deliverables: ${deliverables}
+
+      INSTRUCTIONS:
+      1. Generate a practical, chronological client shot list with enough variety to comfortably hit ${deliverables} final edited photos within ${duration}.
+      2. STRICT GEAR RULE: Only recommend focal lengths, apertures, and lighting setups possible with MY AVAILABLE CAMERA GEAR listed above. Specify which lens to use for each shot alongside exact aperture, shutter speed, and ISO/lighting notes.
+      3. Evaluate if "${eventType}" works well for building a creative photography portfolio. If yes, set portfolioSuitable to true and provide 3 standout, artistic "hero" shots using my available gear with creative or dramatic settings. If no, set portfolioSuitable to false and leave portfolioShots empty.
     `;
 
     const responseSchema = {
@@ -61,26 +75,25 @@ export async function onRequestPost(context) {
       required: ["clientShots", "portfolioSuitable", "portfolioReason", "portfolioShots"]
     };
 
-    const geminiRes = await fetch(
-      `https://googleapis.com{apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: responseSchema,
-            temperature: 0.7
-          }
-        })
-      }
-    );
+    const endpoint = "https://googleapis.com" + apiKey;
+
+    const geminiRes = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: responseSchema,
+          temperature: 0.7
+        }
+      })
+    });
 
     const data = await geminiRes.json();
 
     if (!geminiRes.ok) {
-      throw new Error(data.error?.message || "Gemini API error");
+      throw new Error(data.error?.message || "Gemini API error (" + geminiRes.status + ")");
     }
 
     const generatedText = data.candidates[0].content.parts[0].text;
