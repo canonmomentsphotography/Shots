@@ -76,7 +76,7 @@ export async function onRequestPost(context) {
     };
 
     const host = ["generativelanguage", "googleapis", "com"].join(".");
-    const endpoint = `https://${host}/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+    const endpoint = `https://${host}/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`;
 
     const geminiRes = await fetch(endpoint, {
       method: "POST",
