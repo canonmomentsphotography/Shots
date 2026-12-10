@@ -2,142 +2,551 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shoot Checklist & Settings</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Canon Moments — Shoot Checklist &amp; Shotlist Creator</title>
+
+  <!-- Google Fonts: Playfair Display SC, Playfair Display, Caveat, Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Inter:wght@400;500;600;700&family=Playfair+Display+SC:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Canon Moments (@cm) Design System Tokens -->
   <script>
-    const s = document.createElement("script");
-    s.src = "https://" + ["cdn", "tailwindcss", "com"].join(".");
-    document.head.appendChild(s);
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            alabaster: '#FAF9F6',
+            crisp: '#FFFFFF',
+            stone: '#F2EFE9',
+            obsidian: '#18181B',
+            slateStone: '#6B7280',
+            amberOchre: '#C88A3B',
+            amberHover: '#B3772C',
+            forestSlate: '#2D4739',
+            hairline: '#E5E2DC',
+          },
+          fontFamily: {
+            display: ['"Playfair Display SC"', 'Georgia', 'serif'],
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            handwritten: ['"Caveat"', 'cursive'],
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          boxShadow: {
+            'editorial': '0 10px 30px -6px rgba(24, 24, 27, 0.05), 0 2px 6px -1px rgba(24, 24, 27, 0.03)',
+            'editorial-lg': '0 22px 48px -12px rgba(24, 24, 27, 0.12), 0 4px 14px -2px rgba(24, 24, 27, 0.04)',
+          }
+        }
+      }
+    };
   </script>
+
+  <style>
+    :root {
+      --bg-alabaster: #FAF9F6;
+      --surface-crisp: #FFFFFF;
+      --surface-stone: #F2EFE9;
+      --text-obsidian: #18181B;
+      --text-slate: #6B7280;
+      --accent-ochre: #C88A3B;
+      --accent-ochre-hover: #B3772C;
+      --accent-forest: #2D4739;
+      --border-hairline: #E5E2DC;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: var(--bg-alabaster);
+      color: var(--text-obsidian);
+      -webkit-text-size-adjust: 100%;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg-alabaster);
+      color: var(--text-obsidian);
+      font-family: 'Playfair Display', Georgia, serif;
+      line-height: 1.55;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      overflow-x: hidden;
+    }
+
+    .fluid-h1 {
+      font-size: clamp(1.45rem, 3.4vw, 2.05rem);
+      line-height: 1.15;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .editorial-grain {
+      background-image: radial-gradient(#E5E2DC 0.65px, transparent 0.65px);
+      background-size: 16px 16px;
+    }
+
+    /* Custom Editorial Checkbox */
+    .cm-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      min-height: 22px;
+      border-radius: 6px;
+      border: 1.75px solid #D1CCC2;
+      background-color: #FAF9F6;
+      display: inline-grid;
+      place-content: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .cm-checkbox:hover {
+      border-color: #C88A3B;
+    }
+
+    .cm-checkbox:checked {
+      background-color: #2D4739;
+      border-color: #2D4739;
+    }
+
+    .cm-checkbox:checked::before {
+      content: "";
+      width: 11px;
+      height: 11px;
+      background-color: #FFFFFF;
+      clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    }
+
+    .cm-checkbox-ochre:checked {
+      background-color: #C88A3B;
+      border-color: #C88A3B;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(110px);
+      background: var(--text-obsidian);
+      color: var(--surface-crisp);
+      border: 1px solid var(--accent-ochre);
+      padding: 11px 22px;
+      border-radius: 9999px;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 0.9rem;
+      z-index: 100;
+      box-shadow: 0 14px 32px rgba(24, 24, 27, 0.25);
+      opacity: 0;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+      pointer-events: none;
+      text-align: center;
+      max-width: min(92vw, 480px);
+    }
+
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    @keyframes modalReveal {
+      from { opacity: 0; transform: translateY(10px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-animate {
+      animation: modalReveal 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
 </head>
-<body class="bg-neutral-950 text-neutral-100 min-h-screen p-4 md:p-8 font-sans">
-  <div class="max-w-6xl mx-auto">
-    <header class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-neutral-800 pb-4">
+<body class="flex flex-col min-h-dvh selection:bg-amberOchre/20 selection:text-obsidian">
+
+  <!-- Toast Pill -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- =====================================================================
+       STICKY LOGO-FREE EDITORIAL HEADER
+       ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-alabaster/95 backdrop-blur-md border-b border-hairline">
+    <div class="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight">Shoot Checklist</h1>
-        <p class="text-sm text-neutral-400">
-          Active Kit: <span id="activeGearSummary" class="text-emerald-400 font-medium">Loading...</span>
+        <div class="uppercase tracking-[0.22em] text-[11px] font-sans font-semibold text-amberOchre mb-0.5">
+          canon.moment.s &bull; Production Sheet
+        </div>
+        <h1 class="font-display font-bold fluid-h1 text-obsidian tracking-wide">
+          Shoot Checklist
+        </h1>
+        <p class="text-xs sm:text-sm text-slateStone mt-0.5 flex flex-wrap items-center gap-1.5">
+          <span>Active Kit:</span>
+          <button
+            type="button"
+            onclick="openGearAdmin()"
+            id="activeGearSummary"
+            class="font-sans text-xs font-semibold text-forestSlate bg-forestSlate/10 hover:bg-forestSlate/15 border border-forestSlate/30 px-2.5 py-0.5 rounded-full transition-colors cursor-pointer tabular-nums"
+          >
+            Loading...
+          </button>
         </p>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="openGearAdmin()" class="text-xs bg-neutral-900 hover:bg-neutral-800 text-emerald-400 border border-emerald-500/30 px-3 py-1.5 rounded font-medium transition">
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          onclick="openGearAdmin()"
+          class="min-h-[42px] px-4 py-2 rounded-xl bg-crisp hover:bg-stone text-forestSlate border border-forestSlate/35 font-sans text-xs font-semibold tracking-wide transition-all cursor-pointer"
+        >
           Gear Admin
         </button>
-        <button onclick="clearSaved()" class="text-xs text-neutral-400 hover:text-white border border-neutral-800 px-3 py-1.5 rounded transition">
+        <button
+          type="button"
+          onclick="clearSaved()"
+          class="min-h-[42px] px-4 py-2 rounded-xl bg-stone hover:bg-hairline/80 text-slateStone hover:text-obsidian border border-hairline font-sans text-xs font-semibold tracking-wide transition-all cursor-pointer"
+        >
           Clear Current Shoot
         </button>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <!-- Input Form -->
-    <form id="shootForm" class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-neutral-900 p-4 rounded-xl border border-neutral-800 mb-8">
-      <div>
-        <label class="block text-xs uppercase tracking-wider text-neutral-400 mb-1">Event Type</label>
-        <input type="text" id="eventType" required placeholder="e.g. Golden Hour Portraits"
-          class="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
-      </div>
-      <div>
-        <label class="block text-xs uppercase tracking-wider text-neutral-400 mb-1">Duration</label>
-        <input type="text" id="duration" required placeholder="e.g. 2 hours"
-          class="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
-      </div>
-      <div>
-        <label class="block text-xs uppercase tracking-wider text-neutral-400 mb-1">Deliverables</label>
-        <input type="text" id="deliverables" required placeholder="e.g. 30 edited photos"
-          class="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
-      </div>
-      <div class="flex items-end">
-        <button type="submit" id="submitBtn"
-          class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2 px-4 rounded-lg text-sm transition">
-          Generate List
-        </button>
-      </div>
-    </form>
+  <!-- =====================================================================
+       MAIN CONTAINER
+       ===================================================================== -->
+  <main class="max-w-[1160px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-10 flex-grow">
 
-    <!-- Checklist Columns -->
-    <div id="resultsGrid" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="lg:col-span-2 space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold text-white">Client Shot List</h2>
-          <span id="clientProgress" class="text-xs font-mono text-emerald-400">0/0 Done</span>
+    <!-- Session Brief / Input Card -->
+    <section aria-labelledby="brief-heading" class="bg-crisp border border-hairline rounded-2xl p-5 sm:p-6 lg:p-7 shadow-editorial mb-8 relative overflow-hidden">
+      <div class="editorial-grain absolute inset-0 opacity-25 pointer-events-none"></div>
+
+      <div class="relative z-10">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 id="brief-heading" class="font-display font-bold text-sm sm:text-base uppercase tracking-[0.12em] text-obsidian">
+            Session Brief &amp; Shot Generator
+          </h2>
+          <span class="font-handwritten text-lg sm:text-xl text-amberOchre leading-none">
+            Tailored to your packed camera kit
+          </span>
         </div>
-        <div id="clientList" class="space-y-3"></div>
+
+        <form id="shootForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+          <div>
+            <label for="eventType" class="block text-[11px] font-sans uppercase tracking-[0.14em] font-semibold text-slateStone mb-1.5">
+              Event Type
+            </label>
+            <input
+              type="text"
+              id="eventType"
+              required
+              placeholder="e.g. Golden Hour Portraits"
+              class="w-full min-h-[46px] bg-alabaster border border-hairline rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-obsidian placeholder:text-slateStone/70 font-serif focus:outline-none focus:border-amberOchre focus:ring-2 focus:ring-amberOchre/15 transition-all"
+            />
+          </div>
+
+          <div>
+            <label for="duration" class="block text-[11px] font-sans uppercase tracking-[0.14em] font-semibold text-slateStone mb-1.5">
+              Duration
+            </label>
+            <input
+              type="text"
+              id="duration"
+              required
+              placeholder="e.g. 2 hours"
+              class="w-full min-h-[46px] bg-alabaster border border-hairline rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-obsidian placeholder:text-slateStone/70 font-serif focus:outline-none focus:border-amberOchre focus:ring-2 focus:ring-amberOchre/15 transition-all"
+            />
+          </div>
+
+          <div>
+            <label for="deliverables" class="block text-[11px] font-sans uppercase tracking-[0.14em] font-semibold text-slateStone mb-1.5">
+              Deliverables
+            </label>
+            <input
+              type="text"
+              id="deliverables"
+              required
+              placeholder="e.g. 30 edited photos"
+              class="w-full min-h-[46px] bg-alabaster border border-hairline rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-obsidian placeholder:text-slateStone/70 font-serif focus:outline-none focus:border-amberOchre focus:ring-2 focus:ring-amberOchre/15 transition-all"
+            />
+          </div>
+
+          <div>
+            <button
+              type="submit"
+              id="submitBtn"
+              class="w-full min-h-[46px] bg-amberOchre hover:bg-amberHover disabled:opacity-60 disabled:cursor-not-allowed text-crisp font-serif font-semibold py-2.5 px-5 rounded-xl text-xs sm:text-sm uppercase tracking-[0.14em] shadow-xs transition-all cursor-pointer"
+            >
+              Generate List
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Active Shoot Meta Strip & Results Grid -->
+    <div id="resultsGrid" class="hidden space-y-6">
+
+      <!-- Shoot Summary Banner -->
+      <div class="bg-stone border border-hairline rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-sans uppercase tracking-[0.16em] font-semibold text-slateStone block">
+            Active Production Sheet
+          </span>
+          <h2 id="activeShootTitle" class="font-display font-bold text-lg sm:text-xl text-obsidian mt-0.5">
+            Golden Hour Portraits
+          </h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs font-sans">
+          <span id="activeShootDuration" class="px-3 py-1 rounded-full bg-crisp border border-hairline text-obsidian font-medium">
+            2 hours
+          </span>
+          <span id="activeShootDeliverables" class="px-3 py-1 rounded-full bg-crisp border border-hairline text-slateStone font-medium">
+            30 edited photos
+          </span>
+        </div>
       </div>
 
-      <div class="space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold text-amber-400">Portfolio Shots</h2>
-          <span class="text-xs uppercase tracking-wider bg-amber-500/10 text-amber-300 px-2 py-0.5 rounded">Bonus</span>
-        </div>
-        <p id="portfolioNote" class="text-xs text-neutral-400 italic"></p>
-        <div id="portfolioList" class="space-y-3"></div>
+      <!-- Two-Column Checklist Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+        <!-- Client Must-Have Shot List (7 Cols) -->
+        <section aria-labelledby="client-list-heading" class="lg:col-span-7 space-y-4">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-hairline">
+            <div>
+              <h3 id="client-list-heading" class="font-display font-bold text-base sm:text-lg text-obsidian">
+                Client Shot List
+              </h3>
+              <p class="text-xs text-slateStone">Core deliverables &amp; candid storytelling moments</p>
+            </div>
+            <span
+              id="clientProgress"
+              class="font-sans text-xs font-bold text-forestSlate bg-forestSlate/10 border border-forestSlate/30 px-3 py-1 rounded-full tabular-nums shrink-0"
+            >
+              0/0 Done
+            </span>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="w-full h-2 rounded-full bg-stone border border-hairline overflow-hidden">
+            <div id="clientProgressBar" class="h-full bg-forestSlate transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <!-- Add Custom Shot Inline Form -->
+          <form id="addCustomShotForm" class="flex gap-2">
+            <input
+              type="text"
+              id="customShotInput"
+              placeholder="Add a custom client shot..."
+              class="flex-1 min-h-[42px] bg-crisp border border-hairline rounded-xl px-3.5 py-2 text-base sm:text-xs text-obsidian placeholder:text-slateStone/70 font-serif focus:outline-none focus:border-amberOchre"
+            />
+            <button
+              type="submit"
+              class="min-h-[42px] px-4 py-2 rounded-xl bg-stone hover:bg-hairline text-obsidian border border-hairline font-sans text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            >
+              + Add Shot
+            </button>
+          </form>
+
+          <div id="clientList" class="space-y-3"></div>
+        </section>
+
+        <!-- Portfolio Bonus Shots (5 Cols) -->
+        <section aria-labelledby="portfolio-list-heading" class="lg:col-span-5 space-y-4">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-hairline">
+            <div>
+              <h3 id="portfolio-list-heading" class="font-display font-bold text-base sm:text-lg text-amberOchre">
+                Portfolio Shots
+              </h3>
+              <p class="text-xs text-slateStone">Creative frames for @canon.moment.s</p>
+            </div>
+            <span class="font-sans text-[11px] uppercase tracking-[0.14em] font-bold bg-amberOchre/12 text-amberOchre border border-amberOchre/35 px-2.5 py-1 rounded-full shrink-0">
+              Bonus
+            </span>
+          </div>
+
+          <p id="portfolioNote" class="font-handwritten text-xl text-slateStone leading-snug bg-stone/75 border border-hairline rounded-xl px-4 py-2.5 empty:hidden"></p>
+
+          <div id="portfolioList" class="space-y-3"></div>
+        </section>
+
       </div>
     </div>
-  </div>
 
-  <!-- Gear Admin Modal -->
-  <div id="gearModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-neutral-900 border border-neutral-800 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
-      <div class="p-5 border-b border-neutral-800 flex items-center justify-between">
+    <!-- Empty Initial Prompt State (Shown when no shoot is loaded yet) -->
+    <div id="emptyPromptState" class="bg-crisp border border-dashed border-hairline rounded-2xl p-8 sm:p-12 text-center max-w-2xl mx-auto">
+      <p class="font-handwritten text-2xl sm:text-3xl text-amberOchre mb-1.5">
+        “A moment isn't planned, it just happens...”
+      </p>
+      <p class="text-sm sm:text-base text-slateStone max-w-md mx-auto leading-relaxed">
+        Enter your session details above to generate a custom client checklist and creative portfolio prompts matched to your active camera kit.
+      </p>
+    </div>
+
+  </main>
+
+  <!-- =====================================================================
+       GEAR LOCKER ADMIN MODAL
+       ===================================================================== -->
+  <div id="gearModal" onclick="if(event.target.id==='gearModal') closeGearAdmin()" class="hidden fixed inset-0 z-50 bg-obsidian/55 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="gearModalTitle">
+    <div class="bg-crisp border border-hairline rounded-2xl max-w-2xl w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-editorial-lg modal-animate">
+
+      <div class="p-5 sm:p-6 border-b border-hairline bg-alabaster flex items-start justify-between gap-3">
         <div>
-          <h2 class="text-lg font-bold text-white">Gear Locker Admin</h2>
-          <p class="text-xs text-neutral-400">Check the items packed for your current shoot. Unchecked items stay saved for later.</p>
+          <span class="uppercase tracking-[0.2em] text-[10px] font-sans font-semibold text-amberOchre block mb-0.5">
+            canon.moment.s
+          </span>
+          <h2 id="gearModalTitle" class="font-display font-bold text-lg sm:text-xl text-obsidian">
+            Gear Locker Admin
+          </h2>
+          <p class="text-xs sm:text-[13px] text-slateStone mt-0.5">
+            Check the items packed for your current shoot. Unchecked items stay saved for later.
+          </p>
         </div>
-        <button onclick="closeGearAdmin()" class="text-neutral-400 hover:text-white text-sm px-2 py-1">✕</button>
+        <button
+          type="button"
+          onclick="closeGearAdmin()"
+          aria-label="Close Gear Locker"
+          class="min-w-[38px] min-h-[38px] rounded-xl bg-stone hover:bg-hairline text-obsidian text-sm font-semibold flex items-center justify-center transition-colors cursor-pointer shrink-0"
+        >
+          &#10005;
+        </button>
       </div>
 
-      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
         <!-- Add New Gear Form -->
-        <form id="addGearForm" class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-neutral-950 p-3 rounded-xl border border-neutral-800">
-          <select id="newGearCategory" class="bg-neutral-900 border border-neutral-800 rounded-lg px-2.5 py-2 text-xs text-neutral-200 focus:outline-none focus:border-emerald-500">
+        <form id="addGearForm" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-stone p-3.5 rounded-xl border border-hairline">
+          <select
+            id="newGearCategory"
+            class="min-h-[42px] bg-crisp border border-hairline rounded-xl px-3 py-2 text-base sm:text-xs font-sans font-medium text-obsidian focus:outline-none focus:border-amberOchre"
+          >
             <option value="Camera Body">Camera Body</option>
             <option value="Lens" selected>Lens</option>
             <option value="Lighting">Lighting / Flash</option>
             <option value="Modifier / Grip">Modifier / Tripod</option>
           </select>
-          <input type="text" id="newGearName" required placeholder="e.g. 85mm f/1.4 GM or Godox AD200"
-            class="sm:col-span-2 bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-xs text-neutral-100 focus:outline-none focus:border-emerald-500" />
-          <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2 px-3 rounded-lg text-xs transition">
+          <input
+            type="text"
+            id="newGearName"
+            required
+            placeholder="e.g. 85mm f/1.4 or Godox AD200"
+            class="sm:col-span-2 min-h-[42px] bg-crisp border border-hairline rounded-xl px-3.5 py-2 text-base sm:text-xs text-obsidian placeholder:text-slateStone/70 font-serif focus:outline-none focus:border-amberOchre"
+          />
+          <button
+            type="submit"
+            class="min-h-[42px] bg-amberOchre hover:bg-amberHover text-crisp font-sans font-semibold py-2 px-3.5 rounded-xl text-xs transition-colors cursor-pointer"
+          >
             + Add Item
           </button>
         </form>
 
         <!-- Saved Gear Inventory -->
-        <div id="gearListContainer" class="space-y-2"></div>
+        <div id="gearListContainer" class="space-y-2.5"></div>
       </div>
 
-      <div class="p-4 border-t border-neutral-800 bg-neutral-950 flex items-center justify-between">
-        <button type="button" onclick="resetDefaultGear()" class="text-xs text-neutral-500 hover:text-neutral-300">
+      <div class="p-4 sm:px-6 border-t border-hairline bg-alabaster flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onclick="resetDefaultGear()"
+          class="text-xs font-sans text-slateStone hover:text-obsidian underline underline-offset-4 transition-colors cursor-pointer py-1.5"
+        >
           Reset Sample Gear
         </button>
-        <button type="button" onclick="closeGearAdmin()" class="bg-white text-neutral-950 hover:bg-neutral-200 font-semibold px-4 py-2 rounded-lg text-xs transition">
+        <button
+          type="button"
+          onclick="closeGearAdmin()"
+          class="min-h-[42px] bg-obsidian hover:bg-obsidian/85 text-crisp font-sans font-semibold px-5 py-2 rounded-xl text-xs uppercase tracking-[0.12em] transition-colors cursor-pointer"
+        >
           Done
         </button>
       </div>
     </div>
   </div>
 
+  <!-- =====================================================================
+       EDITORIAL STUDIO FOOTER
+       ===================================================================== -->
+  <footer class="w-full border-t border-hairline bg-crisp/85 mt-10">
+    <div class="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slateStone">
+      <div class="flex items-center gap-2">
+        <span class="font-display font-bold text-obsidian tracking-wider">Canon Moments</span>
+        <span>&bull;</span>
+        <span class="font-handwritten text-base text-amberOchre">Turning Moments into memories</span>
+      </div>
+      <nav aria-label="Canon Moments Links" class="flex flex-wrap items-center justify-center gap-4">
+        <a href="https://canon-moments.mypixieset.com/portfolio/" target="_blank" rel="noopener noreferrer" class="hover:text-amberOchre transition-colors py-1">
+          Portfolio ↗
+        </a>
+        <a href="https://instagram.com/canon.moment.s" target="_blank" rel="noopener noreferrer" class="hover:text-amberOchre transition-colors py-1">
+          @canon.moment.s
+        </a>
+        <a href="mailto:canonmomentsphotography@gmail.com" class="hover:text-amberOchre transition-colors py-1">
+          canonmomentsphotography@gmail.com
+        </a>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       GEAR LOCKER, LOCALSTORAGE & GEMINI SHOTLIST GENERATOR LOGIC
+       ===================================================================== -->
   <script>
     const STORAGE_KEY = "active_shoot_checklist_v1";
-    const GEAR_STORAGE_KEY = "photographer_gear_locker_v1";
+    const GEAR_STORAGE_KEY = "photographer_gear_locker_v2";
 
     const SAMPLE_GEAR = [
-      { id: 1, category: "Camera Body", name: "Full-Frame Mirrorless Body", active: true },
-      { id: 2, category: "Lens", name: "24-70mm f/2.8 Zoom", active: true },
-      { id: 3, category: "Lens", name: "70-200mm f/2.8 Telephoto", active: true },
-      { id: 4, category: "Lens", name: "50mm f/1.8 Prime", active: true },
-      { id: 5, category: "Lighting", name: "On-Camera Speedlite + Diffuser", active: true },
-      { id: 6, category: "Modifier / Grip", name: "Natural Light / Reflector", active: true }
+      { id: 1, category: "Camera Body", name: "Canon EOS Rebel T3i", active: true },
+      { id: 2, category: "Camera Body", name: "Canon EOS R8", active: true },
+      { id: 3, category: "Camera Body", name: "Canon Rebel T7", active: true },
+      { id: 4, category: "Lens", name: "RF 24-105mm f/4L IS USM", active: true },
+      { id: 5, category: "Lens", name: "EF-S 55-250mm f/4-5.6 IS STM", active: true },
+      { id: 6, category: "Lens", name: "18-55mm f/3.5-5.6 III", active: true },
+      { id: 7, category: "Lighting", name: "Speedlite Flash", active: true },
+      { id: 8, category: "Lighting", name: "Natural Light", active: true }
     ];
 
     let appState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || null;
-    let gearLocker = JSON.parse(localStorage.getItem(GEAR_STORAGE_KEY)) || SAMPLE_GEAR;
+    let storedGear = JSON.parse(localStorage.getItem(GEAR_STORAGE_KEY));
+    let gearLocker = Array.isArray(storedGear)
+      ? storedGear.map((item) =>
+          item.name === "Natural Light" && item.category === "Modifier / Grip"
+            ? { ...item, category: "Lighting" }
+            : item
+        )
+      : [...SAMPLE_GEAR];
+    if (Array.isArray(storedGear)) {
+      localStorage.setItem(GEAR_STORAGE_KEY, JSON.stringify(gearLocker));
+    }
+    let toastTimer = null;
 
     const form = document.getElementById("shootForm");
     const submitBtn = document.getElementById("submitBtn");
 
     updateGearSummary();
-    if (appState) renderChecklist();
+    if (appState) {
+      document.getElementById("eventType").value = appState.eventType || "";
+      document.getElementById("duration").value = appState.duration || "";
+      document.getElementById("deliverables").value = appState.deliverables || "";
+      renderChecklist();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+    }
 
     // Gear Admin Functions
     function openGearAdmin() {
@@ -173,9 +582,10 @@
     }
 
     function resetDefaultGear() {
-      gearLocker = [...SAMPLE_GEAR];
+      gearLocker = SAMPLE_GEAR.map((item) => ({ ...item }));
       saveGearLocker();
       renderGearLocker();
+      showToast("Sample camera kit restored.");
     }
 
     document.getElementById("addGearForm").addEventListener("submit", (e) => {
@@ -193,19 +603,363 @@
       nameInput.value = "";
       saveGearLocker();
       renderGearLocker();
+      showToast("Added to Gear Locker.");
     });
 
     function renderGearLocker() {
       const container = document.getElementById("gearListContainer");
       if (gearLocker.length === 0) {
-        container.innerHTML = `<p class="text-xs text-neutral-500 text-center py-6">No gear added yet. Add your camera bodies, lenses, and lights above.</p>`;
+        container.innerHTML = `<p class="text-xs sm:text-sm text-slateStone text-center py-8 bg-alabaster rounded-xl border border-dashed border-hairline">No gear added yet. Add your camera bodies, lenses, and lights above.</p>`;
         return;
       }
 
       container.innerHTML = gearLocker.map((item) => `
-        <div class="flex items-center justify-between p-3 rounded-xl border ${item.active ? "bg-neutral-950 border-neutral-800" : "bg-neutral-950/40 border-neutral-900 opacity-60"}">
-          <label class="flex items-center gap-3 cursor-pointer flex-1">
-            <input type="checkbox" ${item.active ? "checked" : ""} onchange="toggleGearActive(${item.id})"
-              class="h-4 w-4 rounded accent-emerald-500 cursor-pointer" />
-            <div>
-              <span class="text-[10px] uppercase tracking-wider font-mono text-emerald-400 block">${item.category}</span>
+        <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-all ${
+          item.active
+            ? "bg-crisp border-hairline shadow-2xs"
+            : "bg-alabaster/70 border-hairline/60 opacity-60"
+        }">
+          <label class="flex items-center gap-3.5 cursor-pointer flex-1 min-w-0">
+            <input
+              type="checkbox"
+              ${item.active ? "checked" : ""}
+              onchange="toggleGearActive(${item.id})"
+              class="cm-checkbox"
+            />
+            <div class="min-w-0">
+              <span class="text-[10px] uppercase tracking-[0.14em] font-sans font-semibold text-forestSlate block">
+                ${item.category}
+              </span>
+              <span class="text-sm font-semibold text-obsidian block truncate">
+                ${item.name}
+              </span>
+            </div>
+          </label>
+          <button
+            type="button"
+            onclick="deleteGearItem(${item.id})"
+            aria-label="Remove ${item.name}"
+            class="min-w-[34px] min-h-[34px] rounded-lg hover:bg-[#FEF2F2] text-slateStone hover:text-[#B91C1C] flex items-center justify-center text-xs transition-colors cursor-pointer shrink-0"
+          >
+            &#10005;
+          </button>
+        </div>
+      `).join("");
+    }
+
+    // Checklist State Persistence & Rendering
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    }
+
+    function clearSaved() {
+      localStorage.removeItem(STORAGE_KEY);
+      appState = null;
+      document.getElementById("shootForm").reset();
+      document.getElementById("resultsGrid").classList.add("hidden");
+      document.getElementById("emptyPromptState").classList.remove("hidden");
+      showToast("Current shoot cleared.");
+    }
+
+    function toggleClientShot(idx) {
+      if (!appState || !appState.clientShots[idx]) return;
+      appState.clientShots[idx].done = !appState.clientShots[idx].done;
+      saveState();
+      renderChecklist();
+    }
+
+    function togglePortfolioShot(idx) {
+      if (!appState || !appState.portfolioShots[idx]) return;
+      appState.portfolioShots[idx].done = !appState.portfolioShots[idx].done;
+      saveState();
+      renderChecklist();
+    }
+
+    document.getElementById("addCustomShotForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!appState) return;
+      const input = document.getElementById("customShotInput");
+      const title = input.value.trim();
+      if (!title) return;
+
+      appState.clientShots.unshift({
+        title,
+        lens: "Custom / Any Packed Lens",
+        settings: "Match ambient light",
+        tip: "Added manually to production sheet.",
+        done: false
+      });
+      input.value = "";
+      saveState();
+      renderChecklist();
+      showToast("Custom shot added.");
+    });
+
+    function renderChecklist() {
+      if (!appState) return;
+
+      document.getElementById("emptyPromptState").classList.add("hidden");
+      document.getElementById("resultsGrid").classList.remove("hidden");
+
+      document.getElementById("activeShootTitle").textContent = appState.eventType || "Photography Session";
+      document.getElementById("activeShootDuration").textContent = appState.duration || "TBD";
+      document.getElementById("activeShootDeliverables").textContent = appState.deliverables || "TBD";
+
+      const clientShots = appState.clientShots || [];
+      const portfolioShots = appState.portfolioShots || [];
+
+      const doneCount = clientShots.filter((s) => s.done).length;
+      const totalCount = clientShots.length;
+      const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+      document.getElementById("clientProgress").textContent = `${doneCount}/${totalCount} Done`;
+      document.getElementById("clientProgressBar").style.width = `${pct}%`;
+
+      const clientListEl = document.getElementById("clientList");
+      clientListEl.innerHTML = clientShots.map((shot, idx) => `
+        <div class="bg-crisp border ${shot.done ? "border-forestSlate/35 bg-stone/45" : "border-hairline"} rounded-2xl p-4 sm:p-5 shadow-editorial transition-all">
+          <label class="flex items-start gap-3.5 cursor-pointer">
+            <input
+              type="checkbox"
+              ${shot.done ? "checked" : ""}
+              onchange="toggleClientShot(${idx})"
+              class="cm-checkbox mt-0.5"
+            />
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold text-sm sm:text-base ${shot.done ? "line-through text-slateStone" : "text-obsidian"}">
+                ${shot.title}
+              </div>
+              <div class="flex flex-wrap items-center gap-2 mt-2 font-sans text-[11px]">
+                ${shot.lens ? `<span class="px-2.5 py-0.5 rounded-md bg-stone border border-hairline text-obsidian font-medium">${shot.lens}</span>` : ""}
+                ${shot.settings ? `<span class="px-2.5 py-0.5 rounded-md bg-alabaster border border-hairline text-slateStone">${shot.settings}</span>` : ""}
+              </div>
+              ${shot.tip ? `<p class="text-xs sm:text-[13px] text-slateStone italic mt-2 leading-relaxed">${shot.tip}</p>` : ""}
+            </div>
+          </label>
+        </div>
+      `).join("");
+
+      const noteEl = document.getElementById("portfolioNote");
+      noteEl.textContent = appState.portfolioNote || "";
+
+      const portfolioListEl = document.getElementById("portfolioList");
+      portfolioListEl.innerHTML = portfolioShots.map((shot, idx) => `
+        <div class="bg-crisp border ${shot.done ? "border-amberOchre/45 bg-amberOchre/5" : "border-hairline"} rounded-2xl p-4 sm:p-5 shadow-editorial transition-all">
+          <label class="flex items-start gap-3.5 cursor-pointer">
+            <input
+              type="checkbox"
+              ${shot.done ? "checked" : ""}
+              onchange="togglePortfolioShot(${idx})"
+              class="cm-checkbox cm-checkbox-ochre mt-0.5"
+            />
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold text-sm sm:text-base ${shot.done ? "line-through text-slateStone" : "text-obsidian"}">
+                ${shot.title}
+              </div>
+              <div class="flex flex-wrap items-center gap-2 mt-2 font-sans text-[11px]">
+                ${shot.lens ? `<span class="px-2.5 py-0.5 rounded-md bg-amberOchre/10 border border-amberOchre/25 text-amberOchre font-medium">${shot.lens}</span>` : ""}
+                ${shot.settings ? `<span class="px-2.5 py-0.5 rounded-md bg-alabaster border border-hairline text-slateStone">${shot.settings}</span>` : ""}
+              </div>
+              ${shot.tip ? `<p class="text-xs sm:text-[13px] text-slateStone italic mt-2 leading-relaxed">${shot.tip}</p>` : ""}
+            </div>
+          </label>
+        </div>
+      `).join("");
+    }
+
+    // Fallback offline shotlist builder if API call is unavailable
+    function buildFallbackShotlist(eventType, duration, deliverables, activeGear) {
+      const lensList = activeGear.filter((g) => g.category === "Lens").map((g) => g.name);
+      const primaryLens = lensList[0] || "24-70mm f/2.8 Zoom";
+      const portraitLens = lensList[1] || lensList[0] || "50mm f/1.8 Prime";
+
+      return {
+        eventType,
+        duration,
+        deliverables,
+        portfolioNote: "Look for unscripted laughter, natural movement, and warm backlight between posed setups.",
+        clientShots: [
+          {
+            title: "Establishing Scene & Natural Arrival",
+            lens: primaryLens,
+            settings: "f/2.8 • 1/500s • Auto ISO",
+            tip: "Capture relaxed walking & candid interaction as everyone settles in.",
+            done: false
+          },
+          {
+            title: "Hero Full-Length & Environmental Frame",
+            lens: primaryLens,
+            settings: "f/3.2 • 1/640s",
+            tip: "Leave breathing room for foreground & background atmosphere.",
+            done: false
+          },
+          {
+            title: "Expressive Close-Up Portraits",
+            lens: portraitLens,
+            settings: "f/2.0 • 1/800s • Eye AF",
+            tip: "Prompt genuine movement or conversation rather than static holding.",
+            done: false
+          },
+          {
+            title: "Dynamic Movement & Candid Action",
+            lens: portraitLens,
+            settings: "f/2.8 • 1/1000s • Continuous AF",
+            tip: "Shoot in short bursts to freeze authentic mid-motion expressions.",
+            done: false
+          },
+          {
+            title: "Detail & Atmosphere Storytelling Frames",
+            lens: primaryLens,
+            settings: "f/2.8 • 1/400s",
+            tip: "Hands, textures, venue details, and golden-hour rim light.",
+            done: false
+          }
+        ],
+        portfolioShots: [
+          {
+            title: "Golden-Hour Backlit Silhouette / Rim Flare",
+            lens: portraitLens,
+            settings: "f/2.0 • 1/1600s • Expose for highlights",
+            tip: "Position subject slightly off-axis from low sun for warm editorial glow.",
+            done: false
+          },
+          {
+            title: "Through-the-Foreground Layered Candid",
+            lens: portraitLens,
+            settings: "f/1.8 • 1/800s",
+            tip: "Frame through foliage, architectural lines, or motion blur.",
+            done: false
+          },
+          {
+            title: "Vertical Reel / Story Motion Sequence",
+            lens: primaryLens,
+            settings: "f/2.8 • 1/500s • 9:16 framing",
+            tip: "Leave clean negative space at top/bottom for @canon.moment.s typography.",
+            done: false
+          }
+        ]
+      };
+    }
+
+    // Generate Shotlist via Gemini API with exponential backoff
+    async function generateShotlistWithGemini(eventType, duration, deliverables, activeGear) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const gearText = activeGear.length > 0
+        ? activeGear.map((g) => `${g.category}: ${g.name}`).join(", ")
+        : "Standard mirrorless kit";
+
+      const systemPrompt = "You are an editorial photography assistant for Canon Moments (@canon.moment.s), whose philosophy is 'Turning Moments into memories'—focusing on candid emotion, natural atmosphere, and authentic movement. Generate a practical, tailored shoot checklist using ONLY the photographer's active packed gear.";
+
+      const userQuery = `Create a shoot checklist for:
+- Event Type: ${eventType}
+- Duration: ${duration}
+- Deliverables: ${deliverables}
+- Packed Gear: ${gearText}
+
+Provide 6 to 8 client must-have shots and 3 creative bonus portfolio shots, plus a short encouraging studio note.`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userQuery }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              portfolioNote: { type: "STRING" },
+              clientShots: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    title: { type: "STRING" },
+                    lens: { type: "STRING" },
+                    settings: { type: "STRING" },
+                    tip: { type: "STRING" }
+                  },
+                  required: ["title", "lens", "settings", "tip"]
+                }
+              },
+              portfolioShots: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    title: { type: "STRING" },
+                    lens: { type: "STRING" },
+                    settings: { type: "STRING" },
+                    tip: { type: "STRING" }
+                  },
+                  required: ["title", "lens", "settings", "tip"]
+                }
+              }
+            },
+            required: ["portfolioNote", "clientShots", "portfolioShots"]
+          }
+        }
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const result = await response.json();
+          const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawJson) throw new Error("Empty response");
+          const parsed = JSON.parse(rawJson);
+
+          return {
+            eventType,
+            duration,
+            deliverables,
+            portfolioNote: parsed.portfolioNote || "",
+            clientShots: (parsed.clientShots || []).map((s) => ({ ...s, done: false })),
+            portfolioShots: (parsed.portfolioShots || []).map((s) => ({ ...s, done: false }))
+          };
+        } catch (err) {
+          if (attempt === delays.length) throw err;
+          await new Promise((r) => setTimeout(r, delays[attempt]));
+        }
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const eventType = document.getElementById("eventType").value.trim();
+      const duration = document.getElementById("duration").value.trim();
+      const deliverables = document.getElementById("deliverables").value.trim();
+      if (!eventType || !duration || !deliverables) return;
+
+      const activeGear = gearLocker.filter((g) => g.active);
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Generating...";
+
+      try {
+        appState = await generateShotlistWithGemini(eventType, duration, deliverables, activeGear);
+      } catch (err) {
+        appState = buildFallbackShotlist(eventType, duration, deliverables, activeGear);
+      } finally {
+        saveState();
+        renderChecklist();
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Generate List";
+        showToast("Shotlist generated for your active kit!");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !document.getElementById("gearModal").classList.contains("hidden")) {
+        closeGearAdmin();
+      }
+    });
+  </script>
+</body>
+</html>
